@@ -13,15 +13,15 @@ if ([string]::IsNullOrWhiteSpace($GameDir)) {
     if (Test-Path (Join-Path $ScriptDir "muv_luv_girlsgardenx_cl.exe")) {
         $GameDir = $ScriptDir
     } else {
-        $GameDir = (Read-Host "Keo tha thu muc chua file muv_luv_girlsgardenx_cl.exe vao day roi bam Enter").Trim().Trim('"')
+        $GameDir = (Read-Host "Drag and drop the folder containing muv_luv_girlsgardenx_cl.exe here and press Enter").Trim().Trim('"')
     }
 }
 $GameDir = $GameDir.Trim().Trim('"').TrimEnd('\')
 
 $ExePath = Join-Path $GameDir "muv_luv_girlsgardenx_cl.exe"
 if (-not (Test-Path $ExePath)) {
-    Write-Host "[LOI] Khong tim thay muv_luv_girlsgardenx_cl.exe trong: $GameDir" -ForegroundColor Red
-    Read-Host "Bam Enter de dong"
+    Write-Host "[ERROR] muv_luv_girlsgardenx_cl.exe not found in: $GameDir" -ForegroundColor Red
+    Read-Host "Press Enter to exit"
     exit 1
 }
 
@@ -30,14 +30,14 @@ $BepCore = Join-Path $GameDir "BepInEx\core\BepInEx.Unity.IL2CPP.dll"
 if (-not (Test-Path $BepCore)) {
     $LocalZip = Get-ChildItem -Path $ScriptDir -Filter "BepInEx-Unity.IL2CPP-win-x64-*.zip" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($LocalZip) {
-        Write-Host "[1/5] Dang giai nen BepInEx 6 tu file local: $($LocalZip.Name)..." -ForegroundColor Yellow
+        Write-Host "[1/5] Extracting BepInEx 6 from local file: $($LocalZip.Name)..." -ForegroundColor Yellow
         Expand-Archive -Path $LocalZip.FullName -DestinationPath $GameDir -Force
     } else {
-        Write-Host "[1/5] Dang tai va cai dat BepInEx 6 (Unity.IL2CPP.win-x64)..." -ForegroundColor Yellow
+        Write-Host "[1/5] Downloading and installing BepInEx 6 (Unity.IL2CPP.win-x64)..." -ForegroundColor Yellow
         $html = (Invoke-WebRequest -UseBasicParsing "https://builds.bepinex.dev/projects/bepinex_be").Content
         $m = [regex]::Match($html, 'href="([^"]*BepInEx-Unity\.IL2CPP-win-x64-[^"]*\.zip)"')
         if (-not $m.Success) {
-            throw "Khong tim thay link BepInEx 6 IL2CPP win-x64 tren builds.bepinex.dev"
+            throw "Could not find BepInEx 6 IL2CPP win-x64 download link on builds.bepinex.dev"
         }
         $url = $m.Groups[1].Value
         if (-not $url.StartsWith("http")) {
@@ -50,13 +50,13 @@ if (-not (Test-Path $BepCore)) {
         Remove-Item $zip -Force -ErrorAction SilentlyContinue
     }
 } else {
-    Write-Host "[1/5] BepInEx 6 da co san." -ForegroundColor Green
+    Write-Host "[1/5] BepInEx 6 is already installed." -ForegroundColor Green
 }
 
 # 2. Generate BepInEx\interop if missing
 $Mscorlib = Join-Path $GameDir "BepInEx\interop\Il2Cppmscorlib.dll"
 if (-not (Test-Path $Mscorlib)) {
-    Write-Host "[2/5] Dang mo game 1 lan de sinh BepInEx\interop (cho 1-3 phut)..." -ForegroundColor Yellow
+    Write-Host "[2/5] Launching the game once to generate BepInEx\interop (please wait 1-3 minutes)..." -ForegroundColor Yellow
     $log = Join-Path $GameDir "BepInEx\LogOutput.log"
     Remove-Item $log -Force -ErrorAction SilentlyContinue
     $p = Start-Process -FilePath $ExePath -WorkingDirectory $GameDir -PassThru
@@ -73,7 +73,7 @@ if (-not (Test-Path $Mscorlib)) {
         Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
     }
 } else {
-    Write-Host "[2/5] BepInEx\interop da co san." -ForegroundColor Green
+    Write-Host "[2/5] BepInEx\interop is already generated." -ForegroundColor Green
 }
 
 # 3. Copy or build GGXQoL.dll
@@ -86,7 +86,7 @@ $Csproj = Join-Path $ScriptDir "src\GGXQoL\GGXQoL.csproj"
 $PrebuiltQoL = Join-Path $ScriptDir "prebuilt\GGXQoL.dll"
 $Built = $false
 if ((Get-Command dotnet -ErrorAction SilentlyContinue) -and (Test-Path $Csproj)) {
-    Write-Host "[3/5] Phat hien .NET SDK - dang build GGXQoL.dll theo ban game hien tai..." -ForegroundColor Yellow
+    Write-Host "[3/5] .NET SDK detected - building GGXQoL.dll for the current game version..." -ForegroundColor Yellow
     & dotnet build $Csproj -c Release "-p:GameDir=$GameDir" | Out-Null
     if ($LASTEXITCODE -eq 0) {
         $BuiltDll = Join-Path $ScriptDir "src\GGXQoL\bin\Release\net6.0\GGXQoL.dll"
@@ -97,12 +97,12 @@ if ((Get-Command dotnet -ErrorAction SilentlyContinue) -and (Test-Path $Csproj))
     }
 }
 if (-not $Built) {
-    Write-Host "[3/5] Dang chep GGXQoL.dll (prebuilt)..." -ForegroundColor Yellow
+    Write-Host "[3/5] Copying GGXQoL.dll (prebuilt)..." -ForegroundColor Yellow
     Copy-Item -Force $PrebuiltQoL (Join-Path $PluginsDir "GGXQoL.dll")
 }
 
 # 4. Copy MuvluvUnlockCG
-Write-Host "[4/5] Dang chep MuvluvUnlockCG (Full CG)..." -ForegroundColor Yellow
+Write-Host "[4/5] Copying MuvluvUnlockCG (Full CG)..." -ForegroundColor Yellow
 Copy-Item -Force (Join-Path $ScriptDir "prebuilt\MuvluvUnlockCG.dll") (Join-Path $PluginsDir "MuvluvUnlockCG.dll")
 Copy-Item -Force (Join-Path $ScriptDir "prebuilt\MuvluvUnlockCG.Core.dll") (Join-Path $PluginsDir "MuvluvUnlockCG.Core.dll")
 
@@ -110,35 +110,35 @@ Copy-Item -Force (Join-Path $ScriptDir "prebuilt\MuvluvUnlockCG.Core.dll") (Join
 $EnDll = Join-Path $PluginsDir "GGXEnPatch\GGXEnPatch.dll"
 $LocalEnZip = Get-ChildItem -Path $ScriptDir -Filter "GGXEnPatch-*.zip" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
 if ($LocalEnZip) {
-    Write-Host "[5/5] Dang giai nen GGXEnPatch (tieng Anh) tu file local: $($LocalEnZip.Name)..." -ForegroundColor Yellow
+    Write-Host "[5/5] Extracting GGXEnPatch (English) from local file: $($LocalEnZip.Name)..." -ForegroundColor Yellow
     Expand-Archive -Path $LocalEnZip.FullName -DestinationPath $GameDir -Force
 } else {
-    Write-Host "[5/5] Dang tai GGXEnPatch moi nhat (tieng Anh) tu GitHub sorakee/MLGG-EnTL..." -ForegroundColor Yellow
+    Write-Host "[5/5] Downloading latest GGXEnPatch (English) from sorakee/MLGG-EnTL..." -ForegroundColor Yellow
     try {
         $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sorakee/MLGG-EnTL/releases/latest" -Headers @{"User-Agent"="GGX-EN-Installer"} -TimeoutSec 20
         $asset = $rel.assets | Where-Object { $_.name -like "GGXEnPatch-*.zip" } | Select-Object -First 1
         if (-not $asset) {
-            throw "Khong tim thay file GGXEnPatch-*.zip trong release $($rel.tag_name)"
+            throw "Could not find GGXEnPatch-*.zip in release $($rel.tag_name)"
         }
         $enZip = Join-Path $env:TEMP "ggx_en_patch.zip"
-        Write-Host "  Phien ban: $($rel.tag_name) ($($asset.name))"
+        Write-Host "  Version: $($rel.tag_name) ($($asset.name))"
         Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $enZip
         Expand-Archive -Path $enZip -DestinationPath $GameDir -Force
         Remove-Item $enZip -Force -ErrorAction SilentlyContinue
     } catch {
         if (Test-Path $EnDll) {
-            Write-Host "  [CANH BAO] Khong tai duoc ban moi, giu nguyen GGXEnPatch.dll hien co: $_" -ForegroundColor Yellow
+            Write-Host "  [WARNING] Failed to download latest release, keeping existing GGXEnPatch.dll: $_" -ForegroundColor Yellow
         } else {
-            throw "Tai GGXEnPatch that bai: $_"
+            throw "Failed to download GGXEnPatch: $_"
         }
     }
 }
 
 Write-Host ""
 Write-Host "========================================================" -ForegroundColor Green
-Write-Host "  HOAN TAT! Da cai xong Uncensor + Voice + Full CG + EN:" -ForegroundColor Green
+Write-Host "  DONE! Installed Uncensor + Voice + Full CG + EN to:" -ForegroundColor Green
 Write-Host "  $PluginsDir" -ForegroundColor Green
-Write-Host "  Mo muv_luv_girlsgardenx_cl.exe de choi!" -ForegroundColor Green
-Write-Host "  (Lan dau mo game, GGXEnPatch se tu tai goi dich tieng Anh)" -ForegroundColor Cyan
+Write-Host "  Launch muv_luv_girlsgardenx_cl.exe to play!" -ForegroundColor Green
+Write-Host "  (On first launch, GGXEnPatch downloads the English text packs)" -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Green
-Read-Host "Bam Enter de dong"
+Read-Host "Press Enter to exit"
