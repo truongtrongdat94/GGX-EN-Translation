@@ -15,11 +15,16 @@
 
 > **Note:** For the live English translation BepInEx plugin (`GGXEnPatch.dll`), please install it directly from the official upstream repo: **[sorakee/MLGG-EnTL](https://github.com/sorakee/MLGG-EnTL)**. `GGXEnPatch.dll` is intentionally **not** redistributed here.
 
-## Quick Install (PC)
+## Quick Install (PC — 1 Click)
 
-1. Run `install.bat` (place it next to `muv_luv_girlsgardenx_cl.exe`, or drag and drop the game folder onto `install.bat` and press **Enter**).
-2. The script automatically downloads **BepInEx 6** (if missing), generates `BepInEx\interop`, and installs `GGXQoL.dll` and `MuvluvUnlockCG`.
-3. To enable in-game English text, follow the instructions at **[sorakee/MLGG-EnTL](https://github.com/sorakee/MLGG-EnTL)**.
+1. Double-click **`install.bat`** (place it next to `muv_luv_girlsgardenx_cl.exe`, or drag and drop the game folder onto `install.bat` and press **Enter**).
+2. `install.ps1` automatically handles everything in 5 steps:
+   1. Downloads & installs **BepInEx 6 (Unity.IL2CPP win-x64)** (if missing)
+   2. Generates **`BepInEx\interop`** (if missing)
+   3. Installs **`GGXQoL.dll`** (**Uncensor + Continue Voice**)
+   4. Installs **`MuvluvUnlockCG`** (**Full CG**)
+   5. Downloads & installs the latest **`GGXEnPatch`** (**English translation**) from [sorakee/MLGG-EnTL](https://github.com/sorakee/MLGG-EnTL)
+3. Open `muv_luv_girlsgardenx_cl.exe` — on first launch `GGXEnPatch` automatically downloads the latest English text packs (including R18).
 4. When the game updates, run `install.bat` again against the updated game folder.
 
 ## Credits & References
